@@ -40,9 +40,7 @@ class AuthController extends Controller
 
             $token = JWTAuth::claims($data)->fromUser($user);
 
-            return response()->json([
-                'token' => $token
-            ], 200);
+           return response()->api($token, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()
@@ -66,9 +64,7 @@ class AuthController extends Controller
 
             $data = User::where('id', $user->id)->first();
 
-            return response()->json([
-                'data' => $data
-            ], 200);
+              return response()->api($data, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()
@@ -104,9 +100,7 @@ class AuthController extends Controller
                 'role' => $request->input('role', 'member'),
             ]);
 
-            return response()->json([
-                'data' => $data
-            ], 200);
+             return response()->api($data, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()
@@ -123,9 +117,7 @@ class AuthController extends Controller
     {
         try {
             auth()->guard('api')->logout();
-            return response()->json([
-                'message' => 'Berhasil keluar'
-            ], 200);
+            return response()->api(null, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()

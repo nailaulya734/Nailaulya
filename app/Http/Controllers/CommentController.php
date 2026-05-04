@@ -7,71 +7,100 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
-use League\Fractal\Manager;
-use League\Fractal\Resource\Item;
-use League\Fractal\Resource\Collection;
-
 
 class CommentController extends Controller
 {
-    // GET /api/posts/{id}/comments - dengan pagination
-    public function index($id)
+    public function index(Request $request, $id)
     {
-        $comments = Comments::where('post_id', $id)->paginate(20);
-        $data = $comments->items();
+        try {
+            $validator = Validator::make($request->all(), [
+                'page' => 'nullable|integer|min:1',
+                'per_page' => 'nullable|integer|min:1',
+                'q' => 'nullable|string'
+            ]);
 
-        return response()->json([
-            'data' => $data,
-            'total_count' => $comments->total(),
-            'limit' => $comments->perPage(),
-            'pagination' => [
-                'next_page' => $comments->nextPageUrl(),
-                'current_page' => $comments->currentPage()
-            ]
-        ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'message' => $validator->errors()
+                ], 422);
+            }
+
+            $params = $validator->validated();
+            $perPage = $params['per_page'] ?? 10;
+            $page = $params['page'] ?? 1;
+            $q = $params['q'] ?? null;
+
+            $comments = Comments::where('post_id', $id)
+                ->when($q, function ($query) use ($q) {
+                    $query->where('comment', 'like', '%' . $q . '%');
+                })
+                ->paginate($perPage, ['*'], 'page', $page);
+
+            return response()->api($comments, 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Terjadi kesalahan pada server',
+                'error' => $e
+            ], 500);
+        }
     }
 
     // POST /api/posts/{id}/comments - dengan validation
     public function store(Request $request, $id)
     {
-        $input = $request->all();
+        try {
+            $input = $request->all();
 
-        $validationRules = [
-            'comment' => 'required|min:1',
-            'user_id' => 'required|exists:users,id'
-        ];
+            $validationRules = [
+                'comment' => 'required|min:1',
+                'user_id' => 'required|exists:users,id'
+            ];
 
-        $validator = Validator::make($input, $validationRules);
-        if ($validator->fails()) {
-            return new JsonResponse(
-                ['errors' => $validator->errors()],
-                Response::HTTP_BAD_REQUEST
-            );
+            $validator = Validator::make($input, $validationRules);
+            if ($validator->fails()) {
+                return new JsonResponse(
+                    ['errors' => $validator->errors()],
+                    Response::HTTP_BAD_REQUEST
+                );
+            }
+
+            $comment = Comments::create([
+                'comment' => $request->comment,
+                'post_id' => $id,
+                'user_id' => $request->user_id,
+            ]);
+
+            return response()->json(['data' => $comment], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Terjadi kesalahan pada server',
+                'error' => $e
+            ], 500);
         }
-
-        $comment = Comments::create([
-            'comment' => $request->comment,
-            'post_id' => $id,
-            'user_id' => $request->user_id,
-        ]);
-
-        return response()->json(['data' => $comment], 201);
     }
 
     // GET /api/comments/{id}
     public function show($id)
     {
-        $comment = Comments::find($id);
+      try {
+          $comment = Comments::find($id);
         if (!$comment) {
             abort(404);
         }
         return response()->json($comment);
+      } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Terjadi kesalahan pada server',
+            'error' => $e
+        ], 500);
+      }
     }
 
     // PUT /api/comments/{id}
     public function update(Request $request, $id)
     {
-        $comment = Comments::find($id);
+       try {
+         $comment = Comments::find($id);
         if (!$comment) {
             abort(404);
         }
@@ -79,17 +108,31 @@ class CommentController extends Controller
         $comment->fill($request->only(['comment']));
         $comment->save();
         return response()->json($comment);
+       } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Terjadi kesalahan pada server',
+            'error' => $e
+        ], 500);
+       }
     }
 
     // DELETE /api/comments/{id}
     public function destroy($id)
     {
+      try {
         $comment = Comments::find($id);
         if (!$comment) {
-            abort(404);
+            return response()->json([
+                'message' => 'Comment tidak ditemukan'
+            ], 404);
         }
-
         $comment->delete();
-        return response()->json(['message' => 'deleted successfully', 'comment_id' => $id]);
+        return response()->json(null, 204);
+      } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Terjadi kesalahan pada server',
+            'error' => $e
+        ], 500);
+      }
     }
 }

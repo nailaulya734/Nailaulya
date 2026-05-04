@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Comments;
 use App\Models\Posts;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -15,10 +16,8 @@ class PostsController extends Controller
        try {
            $post = Posts::select('id', 'title', 'content', 'status', 'user_id')->get();
 
-            return response()->json([
-                'data' => $post
-            ], 200);
-
+          
+            return response()->api($post, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()
@@ -57,10 +56,7 @@ class PostsController extends Controller
                 'user_id' => $user->id
             ]);
 
-            return response()->json([
-                'data' => $data
-            ], 200);
-
+            return response()->api($data, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()
@@ -109,10 +105,7 @@ class PostsController extends Controller
                 'status' => $request->input('status')
             ]);
 
-            return response()->json([
-                'data' => $data
-            ], 200);
-
+            return response()->api($data, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()
@@ -142,10 +135,7 @@ class PostsController extends Controller
             $data = Posts::where('id', $id)->delete();
           
 
-            return response()->json([
-                'data' => $data
-            ], 200);
-
+            return response()->api($data, 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => $e->errors()

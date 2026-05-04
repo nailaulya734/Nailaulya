@@ -30,6 +30,7 @@ Route::group(['namespace' => 'App\Http\Controllers', 'prefix' => 'v1'], function
 
     Route::group(['prefix' => 'auth', 'middleware' => 'throttle:5,1'], function () {
         Route::post('/login', [AuthController::class, 'login']);
+        Route::post('/posts', [PostsController::class, 'createdPost']);
         Route::post('/register', [AuthController::class, 'register']);
         Route::get('/me', [AuthController::class, 'me'])->middleware('auth:api');
         Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api');
@@ -45,7 +46,6 @@ Route::group(['namespace' => 'App\Http\Controllers', 'prefix' => 'v1'], function
             Route::get('/{id}', [PostsController::class, 'show']);
 
             Route::group(['middleware' => 'checkrole:admin'], function () {
-                Route::post('/', [PostsController::class, 'createdPost']);
                 Route::put('/{id}', [PostsController::class, 'updatePost']);
                 Route::delete('/{id}', [PostsController::class, 'deletePost']);
             });

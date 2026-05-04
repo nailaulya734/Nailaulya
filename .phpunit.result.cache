@@ -1,0 +1,1 @@
+{"version":2,"defects":{"Tests\\Feature\\AuthTest::test_login_success":7,"Tests\\Feature\\PostTest::test_post":7},"times":{"Tests\\Feature\\AuthTest::test_login_success":0.207,"Tests\\Feature\\PostTest::test_post":0.092}}
